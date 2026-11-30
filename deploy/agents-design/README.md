@@ -11,11 +11,11 @@ Planning: [`_bmad-output/epic-shared-design-canvas/`](../../_bmad-output/epic-sh
 
 ## Services
 
-| Service | Role |
-| --- | --- |
-| `instance-lock` | Holds a Postgres advisory lock for as long as the stack runs; nothing else starts without it |
-| `tailscale` | Joins the tailnet as this machine's tagged node and hosts the Service `svc:agent-designs` (HTTPS on 443, proxied to Doop) |
-| `doop` | The Doop server, inside Tailscale's network namespace |
+| Service         | Role                                                                                                                      |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `instance-lock` | Holds a Postgres advisory lock for as long as the stack runs; nothing else starts without it                              |
+| `tailscale`     | Joins the tailnet as this machine's tagged node and hosts the Service `svc:agent-designs` (HTTPS on 443, proxied to Doop) |
+| `doop`          | The Doop server, inside Tailscale's network namespace                                                                     |
 
 ## Why only one server
 
@@ -29,6 +29,14 @@ advertises the Tailscale Service. Postgres frees the lock when that connection c
 crash, lost network).
 
 ## Run
+
+> **Agents and collaborators: use the deployed instance, do not launch this stack.**
+> The shared server is already running and reachable at the Tailscale Service name
+> (`BETTER_AUTH_URL` in `.env`, MCP at `<that URL>/mcp`). `docker compose up` below is for
+> the designated host machine only — a second stack is refused by `instance-lock` anyway,
+> and starting one on a workstation just burns a build. To _use_ Agents Design, connect to
+> the Service URL; to _develop_ this repo, use `bun install && bun run dev` (local pglite,
+> unrelated to the shared deployment).
 
 Requires Docker, a Supabase project and a tailnet set up as in [`install.md`](../../install.md).
 From this folder:

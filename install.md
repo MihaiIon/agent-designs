@@ -7,6 +7,13 @@ planning in [`_bmad-output/epic-shared-design-canvas/`](_bmad-output/epic-shared
 This repository is a public fork. Never commit secrets, the Supabase project ref or the
 tailnet name: they live only in `deploy/agents-design/.env`, which git ignores.
 
+> **For agents:** the shared instance is already deployed. Use its Tailscale Service URL
+> (the `BETTER_AUTH_URL` value in `deploy/agents-design/.env`; MCP at `<url>/mcp`). Do NOT
+> run `docker compose up` in `deploy/agents-design/` on a workstation — that folder is for
+> the designated host machine only, and `instance-lock` refuses a second server anyway.
+> Local development of this repo uses `bun install && bun run dev` (embedded pglite,
+> unrelated to the shared deployment).
+
 ## 1. Repository
 
 ```bash
@@ -89,18 +96,18 @@ once and shared.
 
 Fill in `.env` (the comments in `example.env` say where each value comes from):
 
-| Key | Value |
-| --- | --- |
-| `DATABASE_URL` | Session pooler string with the password, keeping `?uselibpqcompat=true&sslmode=require` |
-| `S3_ENDPOINT` | `https://<project-ref>.storage.supabase.co/storage/v1/s3` |
-| `S3_REGION` | The project's region, e.g. `us-east-1` |
-| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | The S3 key pair |
-| `BETTER_AUTH_SECRET` | `openssl rand -hex 32`, generated once and **identical on every machine** |
-| `BETTER_AUTH_URL` | `https://agent-designs.<tailnet>.ts.net`, the Service name (the Tailscale container refuses anything else) |
-| `TS_AUTHKEY` | The Tailscale auth key |
-| `TS_HOSTNAME` | This machine's node name, e.g. `agent-designs-<your-name>` |
-| `ADMIN_EMAILS` | Optional, and inert here: without SMTP Doop cannot verify the address and promotes nobody (see step 6) |
-| `SIGNUP_EMAIL_DOMAINS` | Leave empty until both accounts exist (see step 6) |
+| Key                                        | Value                                                                                                      |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                             | Session pooler string with the password, keeping `?uselibpqcompat=true&sslmode=require`                    |
+| `S3_ENDPOINT`                              | `https://<project-ref>.storage.supabase.co/storage/v1/s3`                                                  |
+| `S3_REGION`                                | The project's region, e.g. `us-east-1`                                                                     |
+| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | The S3 key pair                                                                                            |
+| `BETTER_AUTH_SECRET`                       | `openssl rand -hex 32`, generated once and **identical on every machine**                                  |
+| `BETTER_AUTH_URL`                          | `https://agent-designs.<tailnet>.ts.net`, the Service name (the Tailscale container refuses anything else) |
+| `TS_AUTHKEY`                               | The Tailscale auth key                                                                                     |
+| `TS_HOSTNAME`                              | This machine's node name, e.g. `agent-designs-<your-name>`                                                 |
+| `ADMIN_EMAILS`                             | Optional, and inert here: without SMTP Doop cannot verify the address and promotes nobody (see step 6)     |
+| `SIGNUP_EMAIL_DOMAINS`                     | Leave empty until both accounts exist (see step 6)                                                         |
 
 Share the filled `.env` values through a password manager, never through git or chat.
 
@@ -159,14 +166,14 @@ Forgotten password: without SMTP the reset email is written to the server log, l
 
 ## 7. Checks we ran (2026-11-29 and 30)
 
-| Check | How | Result |
-| --- | --- | --- |
-| Schema created in Supabase | Count tables in `public` (SQL editor) | 62 tables |
-| Instance lock held | `select count(*) from pg_locks where locktype='advisory'` | 1 |
-| Second server refused | `docker compose -p agents-design-second run --rm --no-deps instance-lock` | `REFUSED: another Agents Design Doop server already holds the instance lock.` |
-| Doop reachable | `curl -o /dev/null -w '%{http_code}' http://localhost:4401/` | 200 |
-| Storage through S3 | Put, get and delete an object using `server/storage.ts` inside the `doop` container | `mode bucket`, round trip ok |
-| Service advertised | `docker compose exec tailscale tailscale serve status` | `https://agent-designs.<tailnet>.ts.net (tailnet only) (svc:agent-designs)` proxying to `http://127.0.0.1:4400` |
+| Check                      | How                                                                                 | Result                                                                                                          |
+| -------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Schema created in Supabase | Count tables in `public` (SQL editor)                                               | 62 tables                                                                                                       |
+| Instance lock held         | `select count(*) from pg_locks where locktype='advisory'`                           | 1                                                                                                               |
+| Second server refused      | `docker compose -p agents-design-second run --rm --no-deps instance-lock`           | `REFUSED: another Agents Design Doop server already holds the instance lock.`                                   |
+| Doop reachable             | `curl -o /dev/null -w '%{http_code}' http://localhost:4401/`                        | 200                                                                                                             |
+| Storage through S3         | Put, get and delete an object using `server/storage.ts` inside the `doop` container | `mode bucket`, round trip ok                                                                                    |
+| Service advertised         | `docker compose exec tailscale tailscale serve status`                              | `https://agent-designs.<tailnet>.ts.net (tailnet only) (svc:agent-designs)` proxying to `http://127.0.0.1:4400` |
 
 ## 8. Move to another machine
 

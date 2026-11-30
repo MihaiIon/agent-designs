@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 // scripts/doc-lint.mjs
 //
-// Enforces the CLAUDE.md + .context/ convention in CI so the project's context
+// Enforces the AGENTS.md + .context/ convention in CI so the project's context
 // docs cannot silently rot. Zero dependencies; Node 18+.
+// AGENTS.md is canonical; CLAUDE.md is a one-line "@AGENTS.md" pointer kept for
+// Claude Code and tooling that still looks for it.
 //
 // Installed by the `context-pattern` skill. ADAPT THE CONFIG BLOCK BELOW to the
 // repo -- at minimum SOURCE_DIRS and REQUIRED_CONTEXT_DOCS. Everything under
@@ -24,7 +26,7 @@
 // EVERY index, an entry pointing at a missing file is an ERROR. The reverse
 // direction depends on what reading the index costs:
 //
-//   .context/INDEX.md      @-imported by CLAUDE.md, so it loads on every agent
+//   .context/INDEX.md      @-imported by AGENTS.md, so it loads on every agent
 //   (Rule 4, WARNING)      session. A repo with years of accumulated specs/ and
 //                          plans/ is right to let finished work age out of it.
 //                          Erroring here fails healthy repos and "fixes" them
@@ -63,7 +65,7 @@ const WARN_ONLY = process.argv.includes('--warn-only') || !!process.env.DOCLINT_
 // ============================ CONFIG - ADAPT ME ============================
 
 // Root-level files that must exist.
-const REQUIRED_ROOT_FILES = ['CLAUDE.md', 'README.md']
+const REQUIRED_ROOT_FILES = ['AGENTS.md', 'CLAUDE.md', 'README.md']
 
 // Standing docs under .context/ that must exist. Add CODESTYLE.md, DESIGN.md,
 // RELEASE.md, ARCHITECTURE.md etc. only if this repo actually has them -- the
@@ -96,8 +98,8 @@ const GENERATED_MARKERS = [
   'src-tauri/gen',
 ]
 
-// Max lines for CLAUDE.md before warning. The convention's guidance is 200.
-const CLAUDE_MD_MAX_LINES = 200
+// Max lines for AGENTS.md before warning. The convention's guidance is 200.
+const AGENTS_MD_MAX_LINES = 200
 
 // Strings that mark a doc as still-unfilled scaffolding.
 const PLACEHOLDER_MARKERS = ['_(populate)_', '<!-- SCAFFOLD:', '[Placeholder]']
@@ -148,31 +150,31 @@ function walk(dir, filterFn) {
   return out
 }
 
-// ---------------- Rule 1: CLAUDE.md exists and wires in INDEX.md ----------------
+// ---------------- Rule 1: AGENTS.md exists and wires in INDEX.md ----------------
 
-const claudeMdPath = join(ROOT, 'CLAUDE.md')
-const claudeMd = readIfExists(claudeMdPath)
+const agentsMdPath = join(ROOT, 'AGENTS.md')
+const agentsMd = readIfExists(agentsMdPath)
 
-if (claudeMd === null) {
-  err('CLAUDE.md is missing')
+if (agentsMd === null) {
+  err('AGENTS.md is missing')
 } else {
-  if (!/^@\.context\/INDEX\.md\s*$/m.test(claudeMd)) {
-    err('CLAUDE.md must @-import .context/INDEX.md (add "@.context/INDEX.md" as its own line, near the top)')
+  if (!/^@\.context\/INDEX\.md\s*$/m.test(agentsMd)) {
+    err('AGENTS.md must @-import .context/INDEX.md (add "@.context/INDEX.md" as its own line, near the top)')
   }
 
-  const lineCount = claudeMd.split('\n').length
-  if (lineCount > CLAUDE_MD_MAX_LINES) {
+  const lineCount = agentsMd.split('\n').length
+  if (lineCount > AGENTS_MD_MAX_LINES) {
     warn(
-      `CLAUDE.md is ${lineCount} lines (guidance: under ${CLAUDE_MD_MAX_LINES}); move detail into .context/ and link it from INDEX.md`,
+      `AGENTS.md is ${lineCount} lines (guidance: under ${AGENTS_MD_MAX_LINES}); move detail into .context/ and link it from INDEX.md`,
     )
   }
 
   // Over-importing: specs/plans/reference should be INDEX links, not @-imports,
   // because every @-import is paid for on every session.
-  const overImports = [...claudeMd.matchAll(/^@(\.context\/(?:specs|plans|reference)\/\S+)/gm)]
+  const overImports = [...agentsMd.matchAll(/^@(\.context\/(?:specs|plans|reference)\/\S+)/gm)]
   for (const m of overImports) {
     warn(
-      `CLAUDE.md @-imports "${m[1]}"; specs/plans/reference belong in INDEX.md as links, not as always-loaded imports`,
+      `AGENTS.md @-imports "${m[1]}"; specs/plans/reference belong in INDEX.md as links, not as always-loaded imports`,
     )
   }
 }
@@ -270,7 +272,7 @@ const sourceFiles = SOURCE_DIRS.flatMap((d) =>
   }),
 )
 
-const docFiles = [claudeMdPath, ...walk(CONTEXT_DIR, (p) => extname(p) === '.md')].filter(existsSync)
+const docFiles = [agentsMdPath, ...walk(CONTEXT_DIR, (p) => extname(p) === '.md')].filter(existsSync)
 
 if (sourceFiles.length > 0 && docFiles.length > 0) {
   const newestDocMtime = Math.max(...docFiles.map((p) => statSync(p).mtimeMs))
@@ -287,7 +289,7 @@ if (sourceFiles.length > 0 && docFiles.length > 0) {
 
   if (newestSourcePath && newestSourceMtime > newestDocMtime) {
     warn(
-      `Stale docs: ${relative(ROOT, newestSourcePath)} is newer than every file in CLAUDE.md / .context/ - consider updating the docs`,
+      `Stale docs: ${relative(ROOT, newestSourcePath)} is newer than every file in AGENTS.md / .context/ - consider updating the docs`,
     )
   }
 }

@@ -157,7 +157,12 @@ export function init(context: Context): Promise<Outcome> {
     writeFileSync(agentsPath, after)
     written.push('AGENTS.md')
   }
-  if (context.flags.skill || existsSync(join(root, '.claude')) || existsSync(join(root, 'CLAUDE.md'))) {
+  if (
+    context.flags.skill ||
+    existsSync(join(root, '.claude')) ||
+    existsSync(join(root, 'AGENTS.md')) ||
+    existsSync(join(root, 'CLAUDE.md'))
+  ) {
     const skillPath = join(root, '.claude', 'skills', 'doop', 'SKILL.md')
     if (!existsSync(skillPath) || readFileSync(skillPath, 'utf8') !== SKILL) {
       mkdirSync(dirname(skillPath), { recursive: true })

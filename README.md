@@ -1181,7 +1181,7 @@ contributors sign the [CLA](CLA.md); a bot asks for it on your first PR.
 | `bun run test`                    | Vitest over `tests/`: unit tests plus integration tests that boot the real server |
 | `bun run typecheck`               | `tsgo`, the native TypeScript compiler                                            |
 | `bun run lint` / `bun run format` | oxlint + ESLint / Prettier                                                        |
-| `bun run doc-lint`                | Checks that `CLAUDE.md` and `.context/` stay in step with the code                |
+| `bun run doc-lint`                | Checks that `AGENTS.md` and `.context/` stay in step with the code                |
 | `bun run storybook`               | The component catalogue on :6006                                                  |
 
 CI runs all of these except Storybook, plus `format:check` and a production build, on every PR, and lints the PR title as a conventional
