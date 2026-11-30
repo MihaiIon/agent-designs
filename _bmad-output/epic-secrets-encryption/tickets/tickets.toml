@@ -1,0 +1,13 @@
+# Stories of epic-secrets-encryption. Table order is build order; ids are permanent.
+
+[[entry]]
+id = 1
+type = "story"
+title = "The shared server seals user credentials with a key from .env"
+description = "Pass SECRETS_ENCRYPTION_KEYS through the compose file, document it in example.env and install.md (format, same value on every machine, loss and rotation), then set it on the host. A person generates the key and stores it in the password manager."
+verify = "No unencrypted-credentials warning at boot; a model key connected in Doop is stored as enc:v1:… and still works after moving the stack to the other machine."
+covers = ["R1", "R2", "R3"]
+after = []
+hitl = true
+risk = "low"
+refine = false
