@@ -129,6 +129,9 @@ plain local Doop). Sign in through the Tailscale name: it is the one auth is con
 `tailscale/start.sh` writes the Serve config at startup from `BETTER_AUTH_URL`, since that config
 names the Service's full DNS name and so the tailnet, which stays out of git.
 
+The very first request to the Service name takes about 30 seconds: Tailscale is issuing its
+HTTPS certificate. Later requests answer at once.
+
 Because `doop` uses Tailscale's network, recreate both when Tailscale restarts:
 `docker compose up -d --force-recreate tailscale doop`.
 
@@ -199,6 +202,10 @@ connection closes (stop, crash, lost network).
 
 ## Still to do
 
-- Open the Service name from a device on the tailnet and sign in (not yet tested end to end).
 - Connect each collaborator's agent over MCP at `https://agent-designs.<tailnet>.ts.net/mcp`.
-- Time a move between two machines.
+- Second collaborator: join the tailnet, sign up, become admin; then close sign-ups.
+- Set `SECRETS_ENCRYPTION_KEYS` before anyone connects their own model keys.
+- Run the stack on the Windows PC, and time a move between the two machines.
+
+Done: the Service name opens from a device on the tailnet, and the first account signed up
+through it (2026-11-30).
