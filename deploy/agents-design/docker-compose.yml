@@ -1,5 +1,5 @@
 # Agents Design: one Doop server backed by a Supabase project (Postgres + Storage),
-# reachable by both collaborators over Tailscale.
+# reachable over a Tailscale tailnet.
 #
 #   cp example.env .env   # fill it in (never commit it)
 #   docker compose up -d --build

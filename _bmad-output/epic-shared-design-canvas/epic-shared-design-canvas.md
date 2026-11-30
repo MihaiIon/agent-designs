@@ -20,7 +20,7 @@ Doop keeps canvases in process memory, hydrated once at boot (`server/store.ts`)
 
 ## Outcome
 
-Mihai and his collaborator see and edit the same Doop canvases live, each from their own browser and their own coding agent, whichever of their machines hosts the server.
+Both collaborators see and edit the same Doop canvases live, each from their own browser and their own coding agent, whichever of their machines hosts the server.
 
 ## Requirements
 

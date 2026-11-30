@@ -1,7 +1,7 @@
 # Install: Agents Design on Supabase
 
-The steps we followed to run this fork of Doop as one shared server backed by a Supabase
-project. The deployment files live in [`deploy/agents-design/`](deploy/agents-design/); the
+How to run this fork of Doop as one shared server backed by a Supabase project, reached
+over a Tailscale tailnet. The deployment files live in [`deploy/agents-design/`](deploy/agents-design/); the
 planning in [`_bmad-output/epic-shared-design-canvas/`](_bmad-output/epic-shared-design-canvas/).
 
 This repository is a public fork. Never commit secrets, the Supabase project ref or the
@@ -17,12 +17,12 @@ tailnet name: they live only in `deploy/agents-design/.env`, which git ignores.
 ## 1. Repository
 
 ```bash
-git clone https://github.com/MihaiIon/agent-designs.git
-cd agent-designs
+git clone https://github.com/<owner>/<fork>.git
+cd <fork>
 git remote add upstream https://github.com/kgoedecke/doop.git
 ```
 
-Pull upstream updates with `git fetch upstream && git merge upstream/main`. Our changes stay
+Pull upstream updates with `git fetch upstream && git merge upstream/main`. The fork's changes stay
 mergeable: new files sit under `deploy/agents-design/`, and server changes are env-gated and
 off by default. So far there is one: `S3_FORCE_PATH_STYLE` in `server/env.ts` and
 `server/storage.ts`.
@@ -68,7 +68,7 @@ changes when the server moves.
    `tag:agent-designs`. One key for every machine (people never use it: it is the server's). A
    machine uses it only on its first start, then keeps its identity in the `tailscale-state`
    volume, so the key expiring only matters for a new machine.
-6. Users > Invite the other collaborator.
+6. Users > Invite everyone who will use Doop.
 7. **Each person installs the Tailscale app on their own computer** and signs in with their
    own account (macOS: the App Store, or `brew install --cask tailscale`; other systems:
    <https://tailscale.com/download>). The `tailscale` container in this stack puts only the
@@ -92,7 +92,7 @@ scripts must keep Unix line endings, or the containers fail with `/bin/sh: ... \
 `deploy/agents-design/.gitattributes` forces this on checkout. A clone made before that file
 existed needs `git rm --cached -r deploy/agents-design && git reset --hard` (with no local
 changes) to rewrite them. `openssl` is not needed on Windows: `BETTER_AUTH_SECRET` is generated
-once and shared.
+once and shared. The Windows path has not been tested end to end yet.
 
 Fill in `.env` (the comments in `example.env` say where each value comes from):
 
@@ -107,7 +107,7 @@ Fill in `.env` (the comments in `example.env` say where each value comes from):
 | `TS_AUTHKEY`                               | The Tailscale auth key                                                                                     |
 | `TS_HOSTNAME`                              | This machine's node name, e.g. `agent-designs-<your-name>`                                                 |
 | `ADMIN_EMAILS`                             | Optional, and inert here: without SMTP Doop cannot verify the address and promotes nobody (see step 6)     |
-| `SIGNUP_EMAIL_DOMAINS`                     | Leave empty until both accounts exist (see step 6)                                                         |
+| `SIGNUP_EMAIL_DOMAINS`                     | Leave empty until everyone has signed up (see step 6)                                                         |
 
 Share the filled `.env` values through a password manager, never through git or chat.
 
@@ -146,7 +146,7 @@ Expected logs:
 
 ## 6. Accounts, then close sign-ups
 
-1. Each collaborator signs up in Doop with an email and a password of their own. Without SMTP
+1. Each person signs up in Doop with an email and a password of their own. Without SMTP
    there is no email verification, so the account works at once. Passwords are stored hashed in
    Postgres; nobody can read them back.
 2. Make the admins: `ADMIN_EMAILS` does nothing without SMTP, so set the role in the database
@@ -167,14 +167,14 @@ Expected logs:
 Forgotten password: without SMTP the reset email is written to the server log, link included
 (valid one hour): `docker compose logs doop | grep -A3 "Reset your doop password"`.
 
-## 7. Checks we ran (2026-11-29 and 30)
+## 7. Checks
 
-| Check                      | How                                                                                 | Result                                                                                                          |
+| Check                      | How                                                                                 | Expected                                                                                                        |
 | -------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | Schema created in Supabase | Count tables in `public` (SQL editor)                                               | 62 tables                                                                                                       |
 | Instance lock held         | `select count(*) from pg_locks where locktype='advisory'`                           | 1                                                                                                               |
 | Second server refused      | `docker compose -p agents-design-second run --rm --no-deps instance-lock`           | `REFUSED: another Agents Design Doop server already holds the instance lock.`                                   |
-| Doop reachable             | `curl -o /dev/null -w '%{http_code}' http://localhost:4401/`                        | 200                                                                                                             |
+| Doop reachable             | `curl -o /dev/null -w '%{http_code}' http://localhost:4400/`                        | 200                                                                                                             |
 | Storage through S3         | Put, get and delete an object using `server/storage.ts` inside the `doop` container | `mode bucket`, round trip ok                                                                                    |
 | Service advertised         | `docker compose exec tailscale tailscale serve status`                              | `https://agent-designs.<tailnet>.ts.net (tailnet only) (svc:agent-designs)` proxying to `http://127.0.0.1:4400` |
 
@@ -200,12 +200,3 @@ connection closes (stop, crash, lost network).
   stored unencrypted in Postgres. Set it before people connect their own keys.
 - No `ANTHROPIC_API_KEY`: the built-in Doop Agent is off. Agents connected over MCP still work.
 
-## Still to do
-
-- Connect each collaborator's agent over MCP at `https://agent-designs.<tailnet>.ts.net/mcp`.
-- Second collaborator: join the tailnet, sign up, become admin; then close sign-ups.
-- Set `SECRETS_ENCRYPTION_KEYS` before anyone connects their own model keys.
-- Run the stack on the Windows PC, and time a move between the two machines.
-
-Done: the Service name opens from a device on the tailnet, and the first account signed up
-through it (2026-11-30).

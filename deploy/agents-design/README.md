@@ -1,10 +1,10 @@
 # Agents Design deployment
 
-One Doop server shared by two collaborators and their coding agents, with all state in a
+One Doop server shared by a small team and their coding agents, with all state in a
 dedicated Supabase project: Postgres for canvases and accounts, Storage (S3-compatible) for
-uploaded assets and thumbnails. It is reachable only over the collaborators' tailnet, at a
+uploaded assets and thumbnails. It is reachable only over the team's tailnet, at a
 Tailscale Service name that stays the same whichever machine runs it. The machine running the
-server keeps nothing, so the same stack starts on any collaborator's machine.
+server keeps nothing, so the same stack starts on any team member's machine.
 
 Full setup, step by step: [`install.md`](../../install.md).
 Planning: [`_bmad-output/epic-shared-design-canvas/`](../../_bmad-output/epic-shared-design-canvas/).
