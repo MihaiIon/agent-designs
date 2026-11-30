@@ -68,15 +68,24 @@ changes when the server moves.
    server on the tailnet, not the computer it runs on: a browser or a coding agent reaches
    `agent-designs.<tailnet>.ts.net` only from a device where the app is connected. Check with
    the app's menu showing "Connected", or `tailscale status` listing the `agent-designs-*` node.
+   Let the app start at login: it is how that computer reaches Doop, whichever machine runs the
+   server, and the container cannot start it (a container never starts apps on its host).
 
 ## 4. Local configuration (each machine)
 
-Requires Docker.
+Requires Docker: Docker Desktop on macOS, Docker Desktop with the WSL 2 backend on Windows.
 
 ```bash
 cd deploy/agents-design
 cp example.env .env
 ```
+
+On Windows, run the commands in PowerShell (`cp` works there) or a WSL terminal. The shell
+scripts must keep Unix line endings, or the containers fail with `/bin/sh: ... \r: not found`;
+`deploy/agents-design/.gitattributes` forces this on checkout. A clone made before that file
+existed needs `git rm --cached -r deploy/agents-design && git reset --hard` (with no local
+changes) to rewrite them. `openssl` is not needed on Windows: `BETTER_AUTH_SECRET` is generated
+once and shared.
 
 Fill in `.env` (the comments in `example.env` say where each value comes from):
 
