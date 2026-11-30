@@ -14,7 +14,7 @@ status: in-progress
 
 ## Description
 
-Agents Design is the prerequisite to FOS (FOS PRD v0.3, section 5): a shared Doop canvas where two collaborators and their coding agents iterate on mockups that refine the FOS PRD. This epic moves Doop off its embedded PGlite and local disk onto a dedicated Supabase project (Postgres + Storage), packages it as a portable compose stack that any collaborator can start, and exposes the one running server privately through Tailscale at a stable address.
+Agents Design is a shared Doop canvas where two collaborators and their coding agents iterate on interface mockups together. This epic moves Doop off its embedded PGlite and local disk onto a dedicated Supabase project (Postgres + Storage), packages it as a portable compose stack that any collaborator can start, and exposes the one running server privately through Tailscale at a stable address.
 
 Doop keeps canvases in process memory, hydrated once at boot (`server/store.ts`), and its realtime rooms live in the process (`server/index.ts`). Two servers on the same database therefore never see each other's writes and silently overwrite them: there is exactly one server, and many clients (browsers and agents).
 
@@ -52,12 +52,11 @@ Both collaborators see and edit the same Doop canvases live, each from their own
 - Touch point: `deploy/agents-design/`: compose stack, `.env.example`, scripts, README; owner: epic-shared-design-canvas
 - Must not change: Doop's default behavior when the new env vars are unset (PGlite, disk storage, upstream `docker-compose.yml`).
 - Non-goal: hosting on a cloud provider (the stack stays portable to one later, but no provider is set up here).
-- Non-goal: anything in FOS itself (its own Supabase project, MCP server, web app).
+- Non-goal: the products designed on the canvas; they live in their own repositories.
 - Non-goal: automatic failover between machines; switching hosts is a manual stop and start.
 
 ## References
 
-- prd — https://github.com/MihaiIon/fos/blob/main/docs/prd.md, section 5 (Prerequisite: Agents Design project)
 - code — server/store.ts (in-memory store hydrated at boot), server/index.ts (realtime rooms), server/db/index.ts (DATABASE_URL), server/storage.ts (S3 bucket env), server/env.ts
 
 ## Notes
