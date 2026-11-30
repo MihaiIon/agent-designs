@@ -1,6 +1,6 @@
 # Agents Design: one Doop server backed by a Supabase project (Postgres + Storage).
 #
-#   cp .env.example .env   # fill it in (never commit it)
+#   cp example.env .env   # fill it in (never commit it)
 #   docker compose up -d --build
 #
 # Doop keeps canvases in process memory, so exactly one server may run against the
