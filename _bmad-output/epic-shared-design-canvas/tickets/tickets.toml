@@ -1,0 +1,25 @@
+# Stories of epic-shared-design-canvas. Table order is build order; ids are permanent.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Doop runs on Supabase from any collaborator's machine, one instance at a time"
+description = "Starting the deploy/agents-design compose stack on either machine serves the same canvases and assets from Supabase, and a second concurrent start is refused. A person creates the Supabase project, the Storage bucket and its S3 keys, and disables the Data API."
+verify = "Create a frame with an uploaded image on machine A, stop, start on machine B: frame and image are intact. Start a second stack while one runs: it exits with a clear message and the first keeps working."
+covers = ["R1", "R2", "R3", "R4"]
+after = []
+hitl = true
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Both collaborators design together over Tailscale, each with their own agent"
+description = "The running stack joins the tailnet as agent-designs with HTTPS, both collaborators sign in from their browsers and connect their coding agents to its MCP endpoint, and edits show up live for both. A person sets up the tailnet, invites the collaborator and creates the auth key."
+verify = "From the collaborator's machine, https://agent-designs.<tailnet>.ts.net serves Doop and is unreachable outside the tailnet; a frame created by one collaborator's agent through MCP appears live in the other's browser, and the fork holds no secret."
+covers = ["R5", "R6"]
+after = [1]
+hitl = true
+risk = "medium"
+refine = true
