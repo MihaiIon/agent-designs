@@ -2,10 +2,20 @@
 
 One Doop server shared by two collaborators and their coding agents, with all state in a
 dedicated Supabase project: Postgres for canvases and accounts, Storage (S3-compatible) for
-uploaded assets and thumbnails. The machine running the server keeps nothing, so the same
-stack starts on any collaborator's machine.
+uploaded assets and thumbnails. It is reachable only over the collaborators' tailnet, at a
+Tailscale Service name that stays the same whichever machine runs it. The machine running the
+server keeps nothing, so the same stack starts on any collaborator's machine.
 
+Full setup, step by step: [`install.md`](../../install.md).
 Planning: [`_bmad-output/epic-shared-design-canvas/`](../../_bmad-output/epic-shared-design-canvas/).
+
+## Services
+
+| Service | Role |
+| --- | --- |
+| `instance-lock` | Holds a Postgres advisory lock for as long as the stack runs; nothing else starts without it |
+| `tailscale` | Joins the tailnet as this machine's tagged node and hosts the Service `svc:agent-designs` (HTTPS on 443, proxied to Doop) |
+| `doop` | The Doop server, inside Tailscale's network namespace |
 
 ## Why only one server
 
@@ -13,35 +23,36 @@ Doop keeps canvases in process memory, loaded from the database at boot, and its
 rooms live in that process. Two servers on one database never see each other's edits and
 overwrite them. Many clients (browsers, agents over MCP) share one server instead.
 
-`instance-lock` enforces this: it holds a Postgres advisory lock for as long as the stack
-runs, and `doop` starts only once the lock is held. A second stack, anywhere, exits with
-`REFUSED: another Agents Design Doop server already holds the instance lock.` Postgres frees
-the lock when that connection closes (stop, crash, lost network).
-
-## Supabase project (once)
-
-1. Create a project with the Data API disabled (Doop talks to Postgres directly; the Data API
-   would expose its tables to the publishable key).
-2. Create a private Storage bucket named `doop-assets`.
-3. Storage > Settings > S3 Connection: enable the S3 protocol and create an access key pair.
+`instance-lock` enforces this. A second stack, anywhere, exits with
+`REFUSED: another Agents Design Doop server already holds the instance lock.` and never
+advertises the Tailscale Service. Postgres frees the lock when that connection closes (stop,
+crash, lost network).
 
 ## Run
 
-Requires Docker. From this folder:
+Requires Docker, a Supabase project and a tailnet set up as in [`install.md`](../../install.md).
+From this folder:
 
 ```bash
 cp example.env .env   # then fill it in; see the comments in example.env
 docker compose up -d --build
-docker compose logs -f instance-lock doop
+docker compose logs -f instance-lock tailscale doop
 ```
 
-Doop answers at <http://localhost:4400>. Migrations run at boot.
+Doop answers at `https://agent-designs.<tailnet>.ts.net` from any device signed in to the
+tailnet (each person needs the Tailscale app on their own computer), and at
+`http://localhost:4400` on the machine running it. Migrations run at boot.
 
 To move to another machine: `docker compose down` here, then `docker compose up -d` there with
-the same `.env` values (share them through a password manager, never through git).
+the same `.env` values except `TS_HOSTNAME` (share them through a password manager, never through
+git).
 
 ## Notes
 
+- `tailscale/start.sh` writes the Serve config at startup from `BETTER_AUTH_URL`: it names the
+  Service's full DNS name, which contains the tailnet name and so stays out of git.
+- `doop` uses Tailscale's network: when `tailscale` restarts, run
+  `docker compose up -d --force-recreate tailscale doop`.
 - `S3_FORCE_PATH_STYLE=true` is set by the compose file: Supabase Storage only accepts
   path-style S3 URLs.
 - The session pooler gives each client connection its own server connection; the free plan's

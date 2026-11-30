@@ -1,13 +1,19 @@
-# Agents Design: one Doop server backed by a Supabase project (Postgres + Storage).
+# Agents Design: one Doop server backed by a Supabase project (Postgres + Storage),
+# reachable by both collaborators over Tailscale.
 #
 #   cp example.env .env   # fill it in (never commit it)
 #   docker compose up -d --build
 #
 # Doop keeps canvases in process memory, so exactly one server may run against the
 # shared database. The `instance-lock` service takes a Postgres advisory lock and
-# holds it for as long as it runs; `doop` starts only once the lock is held, so a
-# second stack (on this or another machine) refuses to start instead of silently
+# holds it for as long as it runs; everything else starts only once the lock is held,
+# so a second stack (on this or another machine) refuses to start instead of silently
 # overwriting the first one's work.
+#
+# `tailscale` joins the tailnet as a tagged node of this machine and hosts the
+# Tailscale Service `svc:agent-designs`, whose name (agent-designs.<tailnet>.ts.net)
+# stays the same whichever machine runs the stack. `doop` shares its network
+# namespace, so the Service reaches Doop on 127.0.0.1:4400.
 name: agents-design
 
 services:
@@ -25,18 +31,52 @@ services:
       retries: 15
     restart: 'no'
 
+  tailscale:
+    image: tailscale/tailscale:v1.104.7
+    entrypoint: ['/bin/sh', '/config/start.sh']
+    # only the machine holding the lock may advertise the Service
+    depends_on:
+      instance-lock:
+        condition: service_healthy
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY:?set TS_AUTHKEY in .env}
+      # this machine's node name; the Service name is what people open
+      TS_HOSTNAME: ${TS_HOSTNAME:-agent-designs-host}
+      TS_EXTRA_ARGS: --advertise-tags=tag:agent-designs
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: 'true'
+      # written by start.sh from BETTER_AUTH_URL
+      TS_SERVE_CONFIG: /run/serve/serve.json
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:?set BETTER_AUTH_URL in .env}
+      TS_ENABLE_HEALTH_CHECK: 'true'
+      TS_LOCAL_ADDR_PORT: 127.0.0.1:9002
+    volumes:
+      # node identity of this machine, kept across restarts (never shared between machines)
+      - tailscale-state:/var/lib/tailscale
+      - ./tailscale:/config:ro
+    ports:
+      # local access on this machine only; everyone else goes through the Service
+      - '127.0.0.1:${DOOP_PORT:-4400}:4400'
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1:9002/healthz']
+      interval: 5s
+      timeout: 3s
+      retries: 24
+    restart: unless-stopped
+
   doop:
     build:
       context: ../..
     depends_on:
       instance-lock:
         condition: service_healthy
-    ports:
-      - '127.0.0.1:${DOOP_PORT:-4400}:4400'
+      tailscale:
+        condition: service_healthy
+    network_mode: service:tailscale
     environment:
       DATABASE_URL: ${DATABASE_URL}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in .env}
-      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:4400}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:?set BETTER_AUTH_URL in .env}
       SIGNUP_EMAIL_DOMAINS: ${SIGNUP_EMAIL_DOMAINS:-}
       ADMIN_EMAILS: ${ADMIN_EMAILS:-}
       REQUIRE_EMAIL_VERIFICATION: ${REQUIRE_EMAIL_VERIFICATION:-false}
@@ -50,3 +90,6 @@ services:
       # optional: the built-in Doop Agent
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     restart: unless-stopped
+
+volumes:
+  tailscale-state:
