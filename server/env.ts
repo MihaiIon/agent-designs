@@ -284,6 +284,9 @@ const schema = {
   SECRET_ACCESS_KEY: str({ default: undefined }),
   ENDPOINT: str({ default: undefined }),
   REGION: str({ default: 'auto' }),
+  /* path-style URLs (<endpoint>/<bucket>/<key>), which Supabase Storage and
+     MinIO require; off keeps virtual-hosted URLs for R2, S3 and Railway */
+  S3_FORCE_PATH_STYLE: bool({ default: false }),
 
   /* -------------------------------------------------------- billing */
   STRIPE_SECRET_KEY: str({ default: undefined }),

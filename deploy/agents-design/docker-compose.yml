@@ -1,0 +1,52 @@
+# Agents Design: one Doop server backed by a Supabase project (Postgres + Storage).
+#
+#   cp .env.example .env   # fill it in (never commit it)
+#   docker compose up -d --build
+#
+# Doop keeps canvases in process memory, so exactly one server may run against the
+# shared database. The `instance-lock` service takes a Postgres advisory lock and
+# holds it for as long as it runs; `doop` starts only once the lock is held, so a
+# second stack (on this or another machine) refuses to start instead of silently
+# overwriting the first one's work.
+name: agents-design
+
+services:
+  instance-lock:
+    image: postgres:17-alpine
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in .env}
+    entrypoint: ['/bin/sh', '/lock/hold-instance-lock.sh']
+    volumes:
+      - ./hold-instance-lock.sh:/lock/hold-instance-lock.sh:ro
+    healthcheck:
+      test: ['CMD', 'test', '-f', '/tmp/instance-locked']
+      interval: 2s
+      timeout: 2s
+      retries: 15
+    restart: 'no'
+
+  doop:
+    build:
+      context: ../..
+    depends_on:
+      instance-lock:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:${DOOP_PORT:-4400}:4400'
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in .env}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:4400}
+      SIGNUP_EMAIL_DOMAINS: ${SIGNUP_EMAIL_DOMAINS:-}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
+      REQUIRE_EMAIL_VERIFICATION: ${REQUIRE_EMAIL_VERIFICATION:-false}
+      # Supabase Storage through its S3-compatible endpoint
+      BUCKET: ${BUCKET:-doop-assets}
+      ENDPOINT: ${S3_ENDPOINT:?set S3_ENDPOINT in .env}
+      REGION: ${S3_REGION:?set S3_REGION in .env}
+      ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?set S3_ACCESS_KEY_ID in .env}
+      SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?set S3_SECRET_ACCESS_KEY in .env}
+      S3_FORCE_PATH_STYLE: 'true'
+      # optional: the built-in Doop Agent
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    restart: unless-stopped
