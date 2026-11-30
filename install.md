@@ -61,8 +61,13 @@ changes when the server moves.
    `tag:agent-designs`. One key for every machine (people never use it: it is the server's). A
    machine uses it only on its first start, then keeps its identity in the `tailscale-state`
    volume, so the key expiring only matters for a new machine.
-6. Users > Invite the other collaborator. Each person installs the Tailscale app and signs in
-   with their own account.
+6. Users > Invite the other collaborator.
+7. **Each person installs the Tailscale app on their own computer** and signs in with their
+   own account (macOS: the App Store, or `brew install --cask tailscale`; other systems:
+   <https://tailscale.com/download>). The `tailscale` container in this stack puts only the
+   server on the tailnet, not the computer it runs on: a browser or a coding agent reaches
+   `agent-designs.<tailnet>.ts.net` only from a device where the app is connected. Check with
+   the app's menu showing "Connected", or `tailscale status` listing the `agent-designs-*` node.
 
 ## 4. Local configuration (each machine)
 
